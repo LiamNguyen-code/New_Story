@@ -1,8 +1,11 @@
 ---
 // Hiển thị "Continue reading" từ lịch sử đọc lưu trong localStorage (render phía client).
+// Server gửi kèm danh sách slug truyện còn tồn tại để bỏ truyện đã bị xoá khỏi lịch sử.
+import { getStories } from '../lib/content';
+const slugs = (await getStories()).map((s) => s.id);
 ---
 
-<section id="continue-reading" class="mb-8 hidden" aria-labelledby="continue-heading">
+<section id="continue-reading" data-slugs={JSON.stringify(slugs)} class="mb-8 hidden" aria-labelledby="continue-heading">
   <h2 id="continue-heading" class="mb-3 text-sm font-bold uppercase tracking-[0.08em] text-slate-900">Continue reading</h2>
   <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-list></ul>
 </section>
@@ -10,8 +13,11 @@
 <script>
   type Entry = { slug: string; title: string; chapter: number; total: number; url: string; at: number };
   try {
-    const history: Entry[] = JSON.parse(localStorage.getItem('reading-history') || '[]');
     const section = document.getElementById('continue-reading')!;
+    const alive = new Set<string>(JSON.parse(section.dataset.slugs || '[]'));
+    const saved: Entry[] = JSON.parse(localStorage.getItem('reading-history') || '[]');
+    const history = saved.filter((h) => alive.has(h.slug));
+    if (history.length !== saved.length) localStorage.setItem('reading-history', JSON.stringify(history));
     const list = section.querySelector('[data-list]')!;
     if (history.length) {
       for (const h of history.slice(0, 3)) {

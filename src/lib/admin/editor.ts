@@ -8,7 +8,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { NodeSelection } from '@tiptap/pm/state';
 import { renderMarkdown } from '../markdown';
 import { htmlToMarkdown } from './html-to-md';
-import { h, icon, toast } from './dom';
+import { h, icon, promptDialog, toast } from './dom';
 
 export interface RichEditor {
   /** Thanh công cụ + vùng soạn thảo */
@@ -58,7 +58,15 @@ export function createEditor(opts: { markdown: string; onChange: () => void; upl
     imageLabel.textContent = 'Đang tải ảnh…';
     try {
       const src = await opts.upload(file);
-      const alt = (prompt('Mô tả ảnh (hiện khi ảnh không tải được, tốt cho SEO):', '') ?? '').replace(/[\[\]]/g, '');
+      const alt = (
+        (await promptDialog({
+          title: 'Mô tả ảnh',
+          message: 'Hiện khi ảnh không tải được, tốt cho SEO. Có thể để trống.',
+          placeholder: 'VD: Cô bé ôm chú chó dưới mưa',
+          ok: 'Chèn ảnh',
+          cancel: 'Bỏ qua',
+        })) ?? ''
+      ).replace(/[\[\]]/g, '');
       editor.chain().focus().setImage({ src, alt }).run();
       // Ảnh vừa chèn đang được chọn: gõ tiếp sẽ thay mất ảnh → đưa con trỏ xuống đoạn mới bên dưới
       if (editor.state.selection instanceof NodeSelection) editor.commands.createParagraphNear();
@@ -105,9 +113,15 @@ export function createEditor(opts: { markdown: string; onChange: () => void; upl
     h('option', { value: '3' }, 'Tiêu đề nhỏ'),
   );
 
-  const setLink = () => {
+  const setLink = async () => {
     const prev = editor.getAttributes('link').href ?? '';
-    const url = prompt('Địa chỉ liên kết (để trống = bỏ liên kết):', prev);
+    const url = await promptDialog({
+      title: 'Chèn liên kết',
+      message: 'Để trống = bỏ liên kết.',
+      value: prev,
+      placeholder: 'https://…',
+      ok: 'Lưu',
+    });
     if (url === null) return;
     if (!url.trim()) return c().extendMarkRange('link').unsetLink().run();
     if (!/^(https?:\/\/|mailto:|\/|#)/i.test(url.trim()) && /^[\w.-]+\.\w{2,}/.test(url.trim())) {

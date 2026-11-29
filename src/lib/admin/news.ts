@@ -3,7 +3,7 @@
 //   #/new           thêm tin
 //   #/edit/<slug>   sửa tin
 import { coverThumb, createNews, dateOnly, deleteNews, loadNews, saveNews, uploadImage, wordCount, type NewsRec } from './content';
-import { btn, coverPicker, h, icon, input, markFresh, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
+import { btn, confirmDialog, coverPicker, h, icon, input, markFresh, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
 import { createEditor, type RichEditor } from './editor';
 import { seoSlug } from '../importer';
 
@@ -29,12 +29,22 @@ export async function startNewsApp(el: HTMLElement) {
       skipNextRoute = false;
       return;
     }
-    if (dirty && !confirm('Bạn có thay đổi chưa lưu. Rời trang?')) {
+    if (dirty) {
+      // Quay lại trang cũ trước, hỏi xong mới đi tiếp (popup không chặn được như confirm()).
+      const target = new URL(e.newURL).hash;
       skipNextRoute = true;
       location.hash = new URL(e.oldURL).hash;
+      confirmDialog({
+        title: 'Bạn có thay đổi chưa lưu. Rời trang?',
+        message: 'Những thay đổi chưa lưu sẽ bị mất.',
+        tone: 'warning',
+      }).then((ok) => {
+        if (!ok) return;
+        dirty = false;
+        location.hash = target;
+      });
       return;
     }
-    dirty = false;
     route();
   });
   show(h('p', { class: 'py-10 text-center text-sm text-zinc-500' }, 'Đang tải tin tức…'));
@@ -157,7 +167,11 @@ function listView() {
 }
 
 async function confirmDelete(n: NewsRec) {
-  if (!confirm(`Xoá tin "${n.data.title}"?\nẢnh bìa và ảnh trong bài cũng bị xoá. Không thể hoàn tác.`)) return;
+  const ok = await confirmDialog({
+    title: `Bạn có chắc chắn muốn xoá tin tức "${n.data.title}" không?`,
+    message: 'Ảnh bìa và ảnh trong bài cũng bị xoá. Không thể hoàn tác.',
+  });
+  if (!ok) return;
   try {
     await deleteNews(n);
     items = items.filter((x) => x !== n);

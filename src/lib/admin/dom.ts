@@ -54,6 +54,7 @@ const ICONS: Record<string, string> = {
   image: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1 1 0 1 0 0-.01',
   chevron: 'M9 6l6 6-6 6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  alert: 'M12 3l10 18H2zM12 10v5M12 18v.01',
 };
 export function icon(name: keyof typeof ICONS | string, cls = 'h-4 w-4') {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -212,4 +213,135 @@ export function takeFresh(key: string) {
   } catch {
     return false;
   }
+}
+
+/** Khung popup dùng chung: lớp phủ mờ, đóng bằng Esc / bấm ra ngoài, trả focus về chỗ cũ khi đóng. */
+function openModal<T>(cancelValue: T, build: (close: (v: T) => void) => { box: HTMLElement; focus: HTMLElement }): Promise<T> {
+  return new Promise((resolve) => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const close = (v: T) => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      prevFocus?.focus?.();
+      resolve(v);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close(cancelValue);
+      }
+    };
+    const { box, focus } = build(close);
+    box.setAttribute('aria-modal', 'true');
+    box.className = 'w-full max-w-md rounded-xl bg-white p-6 shadow-xl';
+    const overlay = h(
+      'div',
+      { class: 'fixed inset-0 z-[60] flex items-center justify-center bg-zinc-900/50 p-4', onmousedown: (e: Event) => e.target === overlay && close(cancelValue) },
+      box,
+    );
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+    focus.focus();
+  });
+}
+
+const dangerBtn = btn.primary.replace('bg-accent', 'bg-red-600').replace('hover:bg-blue-700', 'hover:bg-red-700');
+let modalSeq = 0;
+
+function modalHead(id: string, title: string, message?: Child, tone?: 'danger' | 'warning') {
+  return h(
+    'div',
+    { class: 'flex gap-4' },
+    tone === 'danger' && h('div', { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600' }, icon('trash', 'h-5 w-5')),
+    tone === 'warning' && h('div', { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600' }, icon('alert', 'h-5 w-5')),
+    h(
+      'div',
+      { class: 'min-w-0 flex-1' },
+      h('h2', { id, class: 'text-base font-semibold text-slate-900' }, title),
+      message && h('p', { class: 'mt-2 whitespace-pre-line text-sm text-zinc-600' }, message),
+    ),
+  );
+}
+
+/**
+ * Hộp xác nhận theo style admin (thay cho confirm() của trình duyệt).
+ * Trả về true khi bấm "Yes", false khi bấm "No", Esc hoặc bấm ra ngoài.
+ * tone: 'danger' (mặc định, nút đỏ + icon thùng rác), 'warning' (icon cảnh báo), 'plain'.
+ */
+export function confirmDialog(opts: { title: string; message?: Child; yes?: string; no?: string; tone?: 'danger' | 'warning' | 'plain' }): Promise<boolean> {
+  const tone = opts.tone ?? 'danger';
+  return openModal(false, (close) => {
+    const id = `modal-${++modalSeq}`;
+    const noBtn = h('button', { type: 'button', class: btn.secondary, onclick: () => close(false) }, opts.no ?? 'No');
+    const yesBtn = h('button', { type: 'button', class: tone === 'plain' ? btn.primary : dangerBtn, onclick: () => close(true) }, opts.yes ?? 'Yes');
+    const box = h(
+      'div',
+      { role: 'alertdialog', 'aria-labelledby': id },
+      modalHead(id, opts.title, opts.message, tone === 'plain' ? undefined : tone),
+      h('div', { class: 'mt-6 flex justify-end gap-2' }, noBtn, yesBtn),
+    );
+    return { box, focus: noBtn };
+  });
+}
+
+/**
+ * Hộp nhập liệu theo style admin (thay cho prompt() của trình duyệt).
+ * Trả về chuỗi đã nhập khi bấm OK / Enter, null khi Huỷ, Esc hoặc bấm ra ngoài.
+ * `validate` trả về thông báo lỗi (hiện ngay dưới ô nhập) hoặc rỗng nếu hợp lệ.
+ */
+export function promptDialog(opts: {
+  title: string;
+  message?: Child;
+  label?: string;
+  value?: string;
+  placeholder?: string;
+  type?: 'text' | 'password' | 'url';
+  ok?: string;
+  cancel?: string;
+  validate?: (v: string) => string | null | undefined;
+}): Promise<string | null> {
+  return openModal<string | null>(null, (close) => {
+    const id = `modal-${++modalSeq}`;
+    const field = h('input', {
+      type: opts.type ?? 'text',
+      value: opts.value ?? '',
+      placeholder: opts.placeholder,
+      class: input,
+      'aria-labelledby': id,
+      autocomplete: opts.type === 'password' ? 'new-password' : 'off',
+    });
+    const error = h('p', { class: 'mt-1 hidden text-xs font-medium text-red-600', role: 'alert' });
+    const form = h(
+      'form',
+      {
+        role: 'dialog',
+        'aria-labelledby': id,
+        novalidate: true,
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          const msg = opts.validate?.(field.value);
+          if (msg) {
+            error.textContent = msg;
+            error.classList.remove('hidden');
+            field.focus();
+            return;
+          }
+          close(field.value);
+        },
+      },
+      modalHead(id, opts.title, opts.message),
+      h('label', { class: 'mt-4 block' }, opts.label && h('span', { class: 'text-sm font-medium text-zinc-800' }, opts.label), field),
+      error,
+      h(
+        'div',
+        { class: 'mt-6 flex justify-end gap-2' },
+        h('button', { type: 'button', class: btn.secondary, onclick: () => close(null) }, opts.cancel ?? 'Huỷ'),
+        h('button', { type: 'submit', class: btn.primary }, opts.ok ?? 'OK'),
+      ),
+    );
+    field.addEventListener('input', () => error.classList.add('hidden'));
+    setTimeout(() => field.select());
+    return { box: form, focus: field };
+  });
 }

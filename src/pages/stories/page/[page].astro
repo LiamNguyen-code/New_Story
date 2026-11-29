@@ -1,0 +1,22 @@
+---
+// Danh sách truyện /stories/page/2/, /stories/page/3/... (trang 1 là /stories/)
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StoryGrid from '../../../components/StoryGrid.astro';
+import { SITE } from '../../../site.config';
+import { getStories } from '../../../lib/content';
+import { paginate } from '../../../lib/paginate';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+
+const page = paginate(await getStories(), Astro.params.page, SITE.storiesPerPage, (n) => (n === 1 ? '/stories/' : `/stories/page/${n}/`));
+if (!page || page.currentPage === 1) return Astro.rewrite('/404/');
+---
+
+<BaseLayout
+  title={`Recent Stories – Page ${page.currentPage} | ${SITE.name}`}
+  description={`Browse stories on ${SITE.name}, page ${page.currentPage}.`}
+  prev={page.prev}
+  next={page.next}
+>
+  <Breadcrumbs jsonOnly items={[{ name: 'Stories', href: '/stories/' }, { name: `Page ${page.currentPage}` }]} />
+  <StoryGrid heading="Recent Stories" subheading={`Page ${page.currentPage} of ${page.lastPage}`} stories={page.data} prev={page.prev} next={page.next} />
+</BaseLayout>

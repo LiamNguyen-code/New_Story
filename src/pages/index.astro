@@ -1,18 +1,18 @@
 ---
+// Trang chủ: danh sách tin tức (trang 2+ là /news/page/N/)
 import BaseLayout from '../layouts/BaseLayout.astro';
-import StoryGrid from '../components/StoryGrid.astro';
-import ContinueReading from '../components/ContinueReading.astro';
+import NewsList from '../components/NewsList.astro';
 import { SITE } from '../site.config';
-import { getStories } from '../lib/content';
+import { NEWS_PER_PAGE, getNews } from '../lib/content';
 
-// Truyện mới đăng nhất lên đầu
-const stories = await getStories();
-const pageItems = stories.slice(0, SITE.storiesPerPage);
-const next = stories.length > SITE.storiesPerPage ? '/page/2/' : undefined;
+const all = await getNews();
+const items = all.slice(0, NEWS_PER_PAGE);
+const next = all.length > NEWS_PER_PAGE ? '/news/page/2/' : undefined;
 ---
 
 <BaseLayout title={`${SITE.name} – ${SITE.tagline}`} description={SITE.description} next={next}>
-  <StoryGrid heading="Recent Stories" subheading={`New chapters and complete serial stories from ${SITE.name}, free to read.`} stories={pageItems} next={next}>
-    <ContinueReading />
-  </StoryGrid>
+  <div class="mx-auto max-w-[750px] px-4 py-6">
+    <h1 class="sr-only">{SITE.name} – Latest News</h1>
+    <NewsList items={items} next={next} />
+  </div>
 </BaseLayout>

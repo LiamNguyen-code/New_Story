@@ -21,14 +21,14 @@ export const SITE = {
 };
 
 export const NAV = [
-  { href: '/', label: 'Stories' },
-  { href: '/news/', label: 'News' },
+  { href: '/', label: 'News' },
+  { href: '/stories/', label: 'Stories' },
   { href: '/contact/', label: 'Contact Us' },
   { href: '/terms/', label: 'Terms and Conditions' },
 ];
 
 export const FOOTER_NAV = [
-  { href: '/news/', label: 'News' },
+  { href: '/stories/', label: 'Stories' },
   { href: '/about/', label: 'About' },
   { href: '/contact/', label: 'Contact' },
   { href: '/privacy/', label: 'Privacy Policy' },

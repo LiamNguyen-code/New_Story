@@ -152,7 +152,7 @@ The black sedan was still there...</pre>
 
 <script>
   import { createStory, wordCount } from '../../lib/admin/content';
-  import { cropCover, markFresh } from '../../lib/admin/dom';
+  import { confirmDialog, cropCover, markFresh } from '../../lib/admin/dom';
   import { seoSlug, splitChapters, type ParsedChapter } from '../../lib/importer';
 
   main();
@@ -258,7 +258,15 @@ The black sedan was still there...</pre>
       if (!coverBlob) return fail('Chưa chọn ảnh bìa.');
       if (!genres.length) return fail('Chọn ít nhất 1 thể loại.');
       if (existing.has(slug) && !own.has(slug)) return fail('Slug này đã có truyện khác dùng. Hãy sửa slug khác.', f('slug'));
-      if (existing.has(slug) && !confirm(`Truyện "${slug}" đã tồn tại. Ghi đè toàn bộ (kể cả các chương cũ)?`)) return;
+      if (
+        existing.has(slug) &&
+        !(await confirmDialog({
+          title: `Truyện "${slug}" đã tồn tại. Bạn có chắc chắn muốn ghi đè không?`,
+          message: 'Toàn bộ truyện, kể cả các chương cũ, sẽ bị thay thế. Không thể hoàn tác.',
+          tone: 'warning',
+        }))
+      )
+        return;
 
       // Tác giả, ngày đăng do server đặt (người đăng, hôm nay). Truyện chưa có chương tự ẩn tới khi có chương.
       const story = {

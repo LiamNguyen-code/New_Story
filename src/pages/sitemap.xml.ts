@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import { SITE } from '../site.config';
 import { GENRES, chapterUrl, genreUrl, getChapters, getNews, getStories, newsUrl, storyUrl } from '../lib/content';
 
-const STATIC = ['/', '/news/', '/genres/', '/about/', '/contact/', '/privacy/', '/terms/', '/dmca/'];
+const STATIC = ['/', '/stories/', '/genres/', '/about/', '/contact/', '/privacy/', '/terms/', '/dmca/'];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const day = (d?: Date) => d?.toISOString().slice(0, 10);

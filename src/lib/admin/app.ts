@@ -21,7 +21,7 @@ import {
   type Settings,
   type StoryRec,
 } from './content';
-import { btn, coverPicker, h, icon, input, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
+import { btn, confirmDialog, coverPicker, h, icon, input, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
 import { splitChapters } from '../importer';
 
 let root: HTMLElement;
@@ -43,12 +43,22 @@ export async function startApp(el: HTMLElement) {
       skipNextRoute = false;
       return;
     }
-    if (dirty && !confirm('Bạn có thay đổi chưa lưu. Rời trang?')) {
+    if (dirty) {
+      // Quay lại trang cũ trước, hỏi xong mới đi tiếp (popup không chặn được như confirm()).
+      const target = new URL(e.newURL).hash;
       skipNextRoute = true;
       location.hash = new URL(e.oldURL).hash;
+      confirmDialog({
+        title: 'Bạn có thay đổi chưa lưu. Rời trang?',
+        message: 'Những thay đổi chưa lưu sẽ bị mất.',
+        tone: 'warning',
+      }).then((ok) => {
+        if (!ok) return;
+        dirty = false;
+        location.hash = target;
+      });
       return;
     }
-    dirty = false;
     route();
   });
   show(h('p', { class: 'py-10 text-center text-sm text-zinc-500' }, 'Đang tải danh sách truyện…'));
@@ -270,9 +280,11 @@ function listView() {
 
 async function confirmDeleteStory(s: StoryRec) {
   const n = counts.get(s.slug) ?? 0;
-  const typed = prompt(`Xoá truyện "${s.data.title}" cùng ${n} chương?\nKhông thể hoàn tác.\n\nGõ slug để xác nhận: ${s.slug}`);
-  if (typed === null) return;
-  if (typed.trim() !== s.slug) return toast('Slug không khớp, chưa xoá gì.', false);
+  const ok = await confirmDialog({
+    title: `Bạn có chắc chắn muốn xoá truyện "${s.data.title}" không?`,
+    message: `Truyện cùng ${n} chương sẽ bị xoá. Không thể hoàn tác.`,
+  });
+  if (!ok) return;
   try {
     await deleteStory(s);
     await reload();
@@ -401,7 +413,11 @@ async function storyView(s: StoryRec) {
                       title: 'Xoá chương',
                       'aria-label': 'Xoá chương',
                       onclick: async () => {
-                        if (!confirm(`Xoá chương ${c.data.number}: "${c.data.title}"?`)) return;
+                        const ok = await confirmDialog({
+                          title: `Bạn có chắc chắn muốn xoá chương ${c.data.number}: "${c.data.title}" không?`,
+                          message: 'Không thể hoàn tác.',
+                        });
+                        if (!ok) return;
                         try {
                           await deleteChapter(c);
                           toast('Đã xoá chương.');
@@ -629,7 +645,11 @@ async function chapterEdit(s: StoryRec, id: string | undefined) {
               type: 'button',
               class: btn.danger + ' w-full',
               onclick: async () => {
-                if (!confirm(`Xoá chương ${ch.data.number}?`)) return;
+                const ok = await confirmDialog({
+                  title: `Bạn có chắc chắn muốn xoá chương ${ch.data.number}${ch.data.title ? `: "${ch.data.title}"` : ''} không?`,
+                  message: 'Không thể hoàn tác.',
+                });
+                if (!ok) return;
                 try {
                   await deleteChapter(existing!);
                   dirty = false;

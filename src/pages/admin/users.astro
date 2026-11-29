@@ -131,7 +131,7 @@ const small = 'rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs fo
 
 <script>
   import { api } from '../../lib/admin/content';
-  import { toast } from '../../lib/admin/dom';
+  import { confirmDialog, promptDialog, toast } from '../../lib/admin/dom';
 
   const run = async (fn: () => Promise<unknown>, okMsg: string, reload = false) => {
     try {
@@ -171,16 +171,29 @@ const small = 'rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs fo
     li.querySelector<HTMLSelectElement>('[data-role]')?.addEventListener('change', (e) =>
       run(() => api(`admin/users/${id}`, json('PUT', { role: (e.target as HTMLSelectElement).value })), 'Đã đổi quyền.', true),
     );
-    li.querySelector<HTMLElement>('[data-rename]')?.addEventListener('click', (e) => {
-      const name = prompt(`Tên hiển thị (tên tác giả trên site) của ${email}:`, (e.currentTarget as HTMLElement).dataset.name ?? '');
+    li.querySelector<HTMLElement>('[data-rename]')?.addEventListener('click', async (e) => {
+      const name = await promptDialog({
+        title: 'Đổi tên hiển thị',
+        message: `Tên tác giả hiện trên site của ${email}.`,
+        value: (e.currentTarget as HTMLElement).dataset.name ?? '',
+        ok: 'Lưu',
+        validate: (v) => (v.trim() ? null : 'Tên không được để trống.'),
+      });
       if (name?.trim()) run(() => api(`admin/users/${id}`, json('PUT', { name })), 'Đã đổi tên.', true);
     });
-    li.querySelector('[data-reset]')?.addEventListener('click', () => {
-      const password = prompt(`Mật khẩu mới cho ${email} (≥ 8 ký tự):`);
+    li.querySelector('[data-reset]')?.addEventListener('click', async () => {
+      const password = await promptDialog({
+        title: 'Đặt lại mật khẩu',
+        message: `Mật khẩu mới cho ${email}. Người đó sẽ bị đăng xuất khỏi mọi thiết bị.`,
+        type: 'password',
+        placeholder: 'Ít nhất 8 ký tự',
+        ok: 'Đặt mật khẩu',
+        validate: (v) => (v.length >= 8 ? null : 'Mật khẩu phải có ít nhất 8 ký tự.'),
+      });
       if (password) run(() => api(`admin/users/${id}`, json('PUT', { password })), 'Đã đặt lại mật khẩu. Người đó đã bị đăng xuất khỏi mọi thiết bị.');
     });
-    li.querySelector('[data-delete]')?.addEventListener('click', () => {
-      if (confirm(`Xoá tài khoản ${email}?`)) run(() => api(`admin/users/${id}`, { method: 'DELETE' }), 'Đã xoá tài khoản.', true);
+    li.querySelector('[data-delete]')?.addEventListener('click', async () => {
+      if (await confirmDialog({ title: `Bạn có chắc chắn muốn xoá tài khoản ${email} không?`, message: 'Không thể hoàn tác.' })) run(() => api(`admin/users/${id}`, { method: 'DELETE' }), 'Đã xoá tài khoản.', true);
     });
   }
 </script>

@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StoryGrid from '../../components/StoryGrid.astro';
+import ContinueReading from '../../components/ContinueReading.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { SITE } from '../../site.config';
+import { getStories } from '../../lib/content';
+
+// Truyện mới đăng nhất lên đầu
+const stories = await getStories();
+const pageItems = stories.slice(0, SITE.storiesPerPage);
+const next = stories.length > SITE.storiesPerPage ? '/stories/page/2/' : undefined;
+---
+
+<BaseLayout title={`Stories | ${SITE.name}`} description={`New chapters and complete serial stories from ${SITE.name}, free to read.`} next={next}>
+  <Breadcrumbs jsonOnly items={[{ name: 'Stories' }]} />
+  <StoryGrid heading="Recent Stories" subheading={`New chapters and complete serial stories from ${SITE.name}, free to read.`} stories={pageItems} next={next}>
+    <ContinueReading />
+  </StoryGrid>
+</BaseLayout>

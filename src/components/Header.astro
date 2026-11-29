@@ -1,7 +1,8 @@
 ---
 import { NAV, SITE } from '../site.config';
 const path = Astro.url.pathname;
-const isActive = (href: string) => (href === '/' ? path === '/' || path.startsWith('/page/') || path.startsWith('/story/') : path.startsWith(href));
+const isActive = (href: string) =>
+  href === '/' ? path === '/' || path.startsWith('/news/') : href === '/stories/' ? path.startsWith('/stories/') || path.startsWith('/story/') : path.startsWith(href);
 ---
 
 <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
