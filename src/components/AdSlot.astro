@@ -1,6 +1,6 @@
 ---
-// Vị trí quảng cáo AdSense. Script AdSense chỉ được tải khi một ô quảng cáo
-// sắp cuộn vào màn hình, nên không làm chậm phần nội dung chính.
+// Vị trí quảng cáo AdSense. Script adsbygoogle.js nằm sẵn trong <head> (BaseLayout, dùng cả để Google xác minh site);
+// mỗi ô chỉ được yêu cầu quảng cáo khi sắp cuộn vào màn hình.
 import { SITE } from '../site.config';
 
 interface Props {
@@ -39,25 +39,14 @@ const showPlaceholder = !enabled && import.meta.env.DEV;
 
 {
   enabled && (
-    <script is:inline define:vars={{ client: SITE.adsenseClient }}>
+    <script is:inline>
       if (!window.__adsInit) {
         window.__adsInit = true;
-        let loaded = false;
-        const load = () => {
-          if (loaded) return;
-          loaded = true;
-          const s = document.createElement('script');
-          s.async = true;
-          s.crossOrigin = 'anonymous';
-          s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + client;
-          document.head.appendChild(s);
-        };
         const io = new IntersectionObserver(
           (entries) => {
             for (const e of entries) {
               if (!e.isIntersecting) continue;
               io.unobserve(e.target);
-              load();
               (window.adsbygoogle = window.adsbygoogle || []).push({});
             }
           },

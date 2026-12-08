@@ -40,7 +40,16 @@ const extraLd = props.jsonLd ? (Array.isArray(props.jsonLd) ? props.jsonLd : [pr
 
     {/* Thẻ xác minh site khi nộp đơn AdSense (Google chấp nhận thẻ này thay cho đoạn mã script) */}
     {SITE.adsenseClient && <meta name="google-adsense-account" content={SITE.adsenseClient} />}
-    {SITE.adsenseClient && <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />}
+    {
+      SITE.adsenseClient && (
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`}
+          crossorigin="anonymous"
+        />
+      )
+    }
 
     {
       SITE.gaId && (
