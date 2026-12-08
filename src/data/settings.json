@@ -15,7 +15,13 @@
     "sidebar": ""
   },
   "inContentAdAfterParagraph": 4,
+  "storiesEnabled": false,
   "web3formsKey": "a2093264-57ae-496b-922b-e00968809232",
+  "newsCategories": [
+    { "id": "music", "name": "Music", "description": "Music news: artists, albums, tours, awards and the stories behind the charts." },
+    { "id": "celebrity", "name": "Celebrity", "description": "Celebrity news: relationships, legal cases, public statements and life in the spotlight." },
+    { "id": "tv-film", "name": "TV & Film", "description": "TV and film news: new releases, casting, box office and streaming." }
+  ],
   "genres": [
     { "id": "mafia", "name": "Mafia Romance", "description": "Dangerous men, loyal hearts and families bound by secrets. Mafia romance stories full of power, betrayal and love." },
     { "id": "billionaire", "name": "Billionaire", "description": "Wealth can buy almost anything — except the truth. Billionaire drama stories about money, power and second chances." },

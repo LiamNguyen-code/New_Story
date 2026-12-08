@@ -5,6 +5,10 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { SESSION_COOKIE, getSessionUser } from './lib/server/auth';
 import { UPLOAD_DIR } from './lib/server/db';
+import { STORIES_ENABLED } from './site.config';
+
+// Các đường dẫn thuộc mục Truyện; trả 404 khi mục này đang tắt.
+const STORY_PATHS = ['/stories/', '/story/', '/genre/', '/genres/', '/tag/', '/page/', '/search/'];
 
 const MIME: Record<string, string> = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 
@@ -24,6 +28,10 @@ const json = (data: unknown, status: number) => new Response(JSON.stringify(data
 export const onRequest = defineMiddleware(async (ctx, next) => {
   const { pathname } = ctx.url;
   if (pathname.startsWith('/uploads/')) return serveUpload(pathname);
+  if (!STORIES_ENABLED && STORY_PATHS.some((p) => pathname.startsWith(p))) {
+    const page = await ctx.rewrite('/404/');
+    return new Response(page.body, { status: 404, headers: page.headers });
+  }
 
   const isApi = pathname.startsWith('/api/');
   if (isApi && !['GET', 'HEAD'].includes(ctx.request.method)) {

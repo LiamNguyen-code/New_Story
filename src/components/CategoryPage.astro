@@ -1,0 +1,30 @@
+---
+// Danh sách tin của 1 chuyên mục, có chia trang. Dữ liệu lấy bằng loadCategoryPage() trong file trang
+// (file trang tự trả 404 khi null, vì Astro.rewrite không dùng được trong component).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import NewsList from './NewsList.astro';
+import { SITE } from '../site.config';
+import type { loadCategoryPage } from '../lib/content';
+
+type Props = NonNullable<Awaited<ReturnType<typeof loadCategoryPage>>>;
+const { cat, page } = Astro.props;
+const suffix = page.currentPage > 1 ? ` – Page ${page.currentPage}` : '';
+---
+
+<BaseLayout
+  title={`${cat.name} News${suffix} | ${SITE.name}`}
+  description={cat.description}
+  prev={page.prev}
+  next={page.next}
+  noindex={page.total === 0}
+>
+  <Breadcrumbs jsonOnly items={[{ name: 'News', href: '/' }, { name: cat.name }]} />
+  <div class="mx-auto max-w-[750px] px-4 py-6">
+    <header class="mb-6">
+      <h1 class="text-3xl font-bold text-zinc-950">{cat.name}{suffix}</h1>
+      <p class="mt-2 text-zinc-600">{cat.description}</p>
+    </header>
+    <NewsList items={page.data} next={page.next} />
+  </div>
+</BaseLayout>

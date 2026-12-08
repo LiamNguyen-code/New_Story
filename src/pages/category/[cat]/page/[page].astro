@@ -1,0 +1,10 @@
+---
+import CategoryPage from '../../../../components/CategoryPage.astro';
+import { loadCategoryPage } from '../../../../lib/content';
+
+// /category/<id>/page/1/ trùng với /category/<id>/ → 404
+const data = Astro.params.page === '1' ? null : await loadCategoryPage(Astro.params.cat, Astro.params.page);
+if (!data) return Astro.rewrite('/404/');
+---
+
+<CategoryPage {...data} />

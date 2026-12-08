@@ -1,24 +1,53 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE } from '../site.config';
+import { SITE, STORIES_ENABLED } from '../site.config';
 ---
 
-<PageLayout title={`About Us | ${SITE.name}`} heading="About us" description={`${SITE.name} publishes original serial fiction you can read free, one chapter at a time.`}>
-  <p>
-    <strong>{SITE.name}</strong> is a home for original serial fiction — stories about love, loyalty, betrayal and second chances,
-    published one chapter at a time so you can read during a coffee break or binge an entire story in one evening.
-  </p>
-  <h2>What we publish</h2>
-  <p>
-    Mafia romance, billionaire drama, family secrets, revenge and heartwarming animal stories. Every story is a work of fiction
-    written and edited by our team. Names, characters and events are products of imagination.
-  </p>
-  <h2>Our editorial standards</h2>
-  <ul>
-    <li>Every story is reviewed and edited before publication.</li>
-    <li>We never publish stories copied from other authors or websites.</li>
-    <li>Content is suitable for adult readers (13+) and avoids explicit material.</li>
-  </ul>
-  <h2>Get in touch</h2>
-  <p>Have feedback, a story idea, or found a typo? <a href="/contact/">Contact us</a> — we read every message.</p>
-</PageLayout>
+{
+  STORIES_ENABLED ? (
+    <PageLayout title={`About Us | ${SITE.name}`} heading="About us" description={`${SITE.name} publishes entertainment news and original serial fiction you can read free.`}>
+      <p>
+        <strong>{SITE.name}</strong> brings you the latest entertainment and celebrity news, alongside original serial fiction — stories about
+        love, loyalty, betrayal and second chances, published one chapter at a time.
+      </p>
+      <h2>What we publish</h2>
+      <p>
+        <strong>News:</strong> coverage of music, film, TV and the people behind the headlines, based on public statements, official
+        announcements and reports from established outlets.
+      </p>
+      <p>
+        <strong>Stories:</strong> mafia romance, billionaire drama, family secrets, revenge and heartwarming animal stories. Every story is a
+        work of fiction written and edited by our team. Names, characters and events are products of imagination.
+      </p>
+      <h2>Our editorial standards</h2>
+      <ul>
+        <li>News articles link to their sources, and we correct errors as soon as we learn of them.</li>
+        <li>Every story is reviewed and edited before publication.</li>
+        <li>We never publish content copied from other authors or websites.</li>
+      </ul>
+      <h2>Get in touch</h2>
+      <p>Have feedback, a tip, or found an error? <a href="/contact/">Contact us</a> — we read every message.</p>
+    </PageLayout>
+  ) : (
+    <PageLayout title={`About Us | ${SITE.name}`} heading="About us" description={`${SITE.name} covers the latest entertainment and celebrity news.`}>
+      <p>
+        <strong>{SITE.name}</strong> covers the latest entertainment and celebrity news — music, film, TV and the people behind the headlines
+        — written in plain language and kept up to date.
+      </p>
+      <h2>What we publish</h2>
+      <p>
+        News, background explainers and round-ups about artists and entertainment events, based on public statements, official
+        announcements, court records and reports from established outlets.
+      </p>
+      <h2>Our editorial standards</h2>
+      <ul>
+        <li>Every article links to the sources it is based on.</li>
+        <li>We clearly separate confirmed facts from rumors and unverified reports.</li>
+        <li>We correct errors as soon as we learn of them and note the update date on the article.</li>
+        <li>We never publish content copied from other websites.</li>
+      </ul>
+      <h2>Corrections and contact</h2>
+      <p>Spotted an error, or have a tip? <a href="/contact/">Contact us</a> — we read every message.</p>
+    </PageLayout>
+  )
+}

@@ -66,6 +66,7 @@ Phím tắt: **Ctrl + S** để lưu. Rời trang khi chưa lưu sẽ được h
 | `gaId` | Google Analytics 4 (`G-XXXX`) |
 | `adsenseClient`, `adSlots` | `ca-pub-XXXX` và ID các ô quảng cáo (top / inContent / bottom) |
 | `inContentAdAfterParagraph` | Chèn quảng cáo sau đoạn thứ N trong chương |
+| `storiesEnabled` | `false` = ẩn toàn bộ mục Truyện (menu, sitemap, RSS; URL truyện/chương/thể loại trả 404). Đổi thành `true` để mở lại |
 | `web3formsKey` | Key miễn phí từ web3forms.com cho form liên hệ |
 | `genres` | Danh sách thể loại (`id`, `name`, `description`) |
 

@@ -6,12 +6,14 @@ import ShareButtons from '../../components/ShareButtons.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import NewsCard from '../../components/NewsCard.astro';
 import { SITE } from '../../site.config';
-import { excerpt, formatLongDate, getAuthorName, getNews, getNewsItem, newsUrl, ogImageUrl, renderMarkdown } from '../../lib/content';
+import { excerpt, formatLongDate, getAuthorName, getNews, getNewsItem, newsCategory, newsCategoryUrl, newsUrl, ogImageUrl, renderMarkdown } from '../../lib/content';
 
 const item = await getNewsItem(Astro.params.slug ?? '');
 if (!item) return Astro.rewrite('/404/');
 const all = await getNews();
 const { data } = item;
+const cat = newsCategory(data.category);
+Astro.locals.newsCategory = cat?.id;
 
 // Chèn quảng cáo giữa bài sau đoạn văn thứ N
 const html = renderMarkdown(item.body);
@@ -21,7 +23,9 @@ const hasAd = parts.length > after + 3;
 const first = hasAd ? parts.slice(0, after).join('</p>') + '</p>' : html;
 const rest = hasAd ? parts.slice(after).join('</p>') : '';
 
-const related = all.filter((n) => n.id !== item.id).slice(0, 6);
+// Tin liên quan: ưu tiên cùng chuyên mục, thiếu thì lấy tin mới nhất
+const others = all.filter((n) => n.id !== item.id);
+const related = [...others.filter((n) => cat && n.data.category === cat.id), ...others.filter((n) => !cat || n.data.category !== cat.id)].slice(0, 6);
 const author = getAuthorName(item.ownerId);
 const description = data.description ?? excerpt(item.body ?? '');
 const title = data.seoTitle ?? (data.title.length + SITE.name.length + 3 <= 65 ? `${data.title} | ${SITE.name}` : data.title);
@@ -39,7 +43,7 @@ const ld = {
   mainEntityOfPage: url,
   author: author ? { '@type': 'Person', name: author } : { '@type': 'Organization', name: SITE.name, url: SITE.url },
   publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
-  ...(data.category ? { articleSection: data.category } : {}),
+  ...(cat ? { articleSection: cat.name } : {}),
 };
 ---
 
@@ -53,11 +57,18 @@ const ld = {
   modifiedTime={data.updatedDate}
   jsonLd={ld}
 >
-  <Breadcrumbs jsonOnly items={[{ name: 'News', href: '/' }, { name: data.title }]} />
+  <Breadcrumbs jsonOnly items={[{ name: 'News', href: '/' }, ...(cat ? [{ name: cat.name, href: newsCategoryUrl(cat.id) }] : []), { name: data.title }]} />
 
   <article class="mx-auto max-w-[750px] px-4 pb-6 pt-10 sm:pt-16">
     <header>
-      <h1 class="font-news text-[30px] font-bold uppercase leading-[1.12] text-zinc-950 sm:text-[46px]">{data.title}</h1>
+      {
+        cat && (
+          <a href={newsCategoryUrl(cat.id)} class="mb-3 inline-block text-[13px] font-bold uppercase tracking-[0.12em] text-accent hover:opacity-80">
+            {cat.name}
+          </a>
+        )
+      }
+      <h1 class="font-news text-[30px] font-bold leading-[1.15] text-zinc-950 sm:text-[44px]">{data.title}</h1>
       <p class="mt-3 flex items-center gap-1.5 text-[15px] text-zinc-500 sm:text-[18px]">
         <svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"
           ><path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .25.43l3.5 2a.5.5 0 0 0 .5-.86L8 8.71V3.5z"></path><path

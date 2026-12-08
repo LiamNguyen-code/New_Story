@@ -6,6 +6,10 @@ import { db, schema } from './db';
 import { InputError } from './http';
 import { deleteCover, deleteInlineImages, deleteOrphanInlineImages, inlineImagesOf, saveCover } from './images';
 import { vnDay } from './views';
+import { isShouting } from '../title';
+import settings from '../../data/settings.json';
+
+const CATEGORY_IDS = new Set(settings.newsCategories.map((c) => c.id));
 
 const N = schema.news;
 
@@ -20,6 +24,8 @@ export interface NewsDTO {
     description: string;
     cover: string;
     coverAlt: string;
+    /** id chuyên mục (settings.newsCategories), '' = chưa chọn */
+    category: string;
     publishDate: string;
     updatedDate: string;
     seoTitle: string;
@@ -36,6 +42,7 @@ const toDTO = (r: typeof N.$inferSelect, names: Map<number, string>): NewsDTO =>
     description: r.description ?? '',
     cover: r.cover,
     coverAlt: r.coverAlt ?? '',
+    category: r.category ?? '',
     publishDate: r.publishDate,
     updatedDate: r.updatedDate ?? '',
     seoTitle: r.seoTitle ?? '',
@@ -76,8 +83,11 @@ function values(input: Record<string, any>) {
     body: str(input.body).replace(/\r\n?/g, '\n'),
     coverAlt: str(d.coverAlt, 300) || null,
     seoTitle: str(d.seoTitle) || null,
+    category: str(d.category, 50) || null,
   };
   if (!v.title) throw new InputError('Chưa nhập tiêu đề.');
+  if (isShouting(v.title)) throw new InputError('Tiêu đề đang viết HOA toàn bộ. Hãy viết hoa chữ đầu mỗi từ thay vì cả câu (Google / AdSense đánh giá thấp kiểu tiêu đề này).');
+  if (!v.category || !CATEGORY_IDS.has(v.category)) throw new InputError('Chưa chọn chuyên mục.');
   if (!v.body) throw new InputError('Chưa nhập nội dung.');
   if ((v.description?.length ?? 0) > 200) throw new InputError('Mô tả ngắn tối đa 200 ký tự.');
   if ((v.seoTitle?.length ?? 0) > 70) throw new InputError('Tiêu đề SEO tối đa 70 ký tự.');

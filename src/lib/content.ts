@@ -2,6 +2,8 @@ import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
 import settings from '../data/settings.json';
 import { db, schema } from './server/db';
 import { vnDay } from './server/views';
+import { tidyTitle } from './title';
+import { paginate } from './paginate';
 
 const { stories: S, chapters: C, authors: A, users: U } = schema;
 
@@ -166,7 +168,8 @@ const toNews = (r: typeof N.$inferSelect): News => ({
   body: r.body,
   ownerId: r.ownerId,
   data: {
-    title: r.title,
+    // Tiêu đề cũ viết HOA TOÀN BỘ được hiển thị lại dạng Title Case
+    title: tidyTitle(r.title),
     description: r.description || undefined,
     cover: r.cover,
     coverAlt: r.coverAlt || undefined,
@@ -190,6 +193,30 @@ export async function getNewsItem(slug: string): Promise<News | null> {
 
 export const newsUrl = (slug: string) => `/news/${slug}/`;
 export const NEWS_PER_PAGE = 10;
+
+export interface NewsCategory {
+  id: string;
+  name: string;
+  description: string;
+}
+export const NEWS_CATEGORIES: NewsCategory[] = settings.newsCategories;
+export const newsCategory = (id?: string) => NEWS_CATEGORIES.find((c) => c.id === id);
+export const newsCategoryUrl = (id: string, page = 1) => (page === 1 ? `/category/${id}/` : `/category/${id}/page/${page}/`);
+
+/** Dữ liệu trang chuyên mục; null = chuyên mục / số trang không tồn tại (trả 404) */
+export async function loadCategoryPage(id: string | undefined, pageParam: string | undefined) {
+  const cat = newsCategory(id);
+  if (!cat) return null;
+  const items = (await getNews()).filter((n) => n.data.category === cat.id);
+  const page = paginate(items, pageParam, NEWS_PER_PAGE, (n) => newsCategoryUrl(cat.id, n));
+  return page ? { cat, page } : null;
+}
+
+/** Chuyên mục đang có ít nhất 1 tin (để hiện trên menu, sitemap) */
+export async function activeNewsCategories() {
+  const used = new Set((await getNews()).map((n) => n.data.category));
+  return NEWS_CATEGORIES.filter((c) => used.has(c.id));
+}
 
 export const GENRES = settings.genres;
 export const genreName = (id: string) => GENRES.find((g) => g.id === id)?.name ?? id;

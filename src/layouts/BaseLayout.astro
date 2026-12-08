@@ -3,7 +3,7 @@ import '../styles/global.css';
 import SEO from '../components/SEO.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { SITE } from '../site.config';
+import { SITE, STORIES_ENABLED } from '../site.config';
 import type { Props as SEOProps } from '../components/SEO.astro';
 
 export type Props = SEOProps;
@@ -14,11 +14,14 @@ const websiteLd = {
   '@type': 'WebSite',
   name: SITE.name,
   url: SITE.url,
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: `${SITE.url}/search/?q={search_term_string}`,
-    'query-input': 'required name=search_term_string',
-  },
+  // Trang tìm kiếm thuộc mục Truyện: chỉ khai báo khi mục này đang bật
+  ...(STORIES_ENABLED && {
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE.url}/search/?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  }),
 };
 const isHome = Astro.url.pathname === '/';
 const extraLd = props.jsonLd ? (Array.isArray(props.jsonLd) ? props.jsonLd : [props.jsonLd]) : [];
@@ -35,6 +38,8 @@ const extraLd = props.jsonLd ? (Array.isArray(props.jsonLd) ? props.jsonLd : [pr
     <SEO {...props} jsonLd={isHome ? [websiteLd, ...extraLd] : extraLd} />
 
 
+    {/* Thẻ xác minh site khi nộp đơn AdSense (Google chấp nhận thẻ này thay cho đoạn mã script) */}
+    {SITE.adsenseClient && <meta name="google-adsense-account" content={SITE.adsenseClient} />}
     {SITE.adsenseClient && <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />}
 
     {

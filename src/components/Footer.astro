@@ -1,5 +1,5 @@
 ---
-import { FOOTER_NAV, SITE } from '../site.config';
+import { FOOTER_NAV, SITE, STORIES_ENABLED } from '../site.config';
 ---
 
 <footer class="mt-20 border-t border-zinc-200 bg-white">
@@ -9,6 +9,6 @@ import { FOOTER_NAV, SITE } from '../site.config';
       {FOOTER_NAV.map((l) => <a class="hover:text-zinc-900" href={l.href}>{l.label}</a>)}
     </nav>
   </div>
-  <p class="pb-6 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {SITE.name}. All stories are works of fiction.</p>
+  <p class="pb-6 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {SITE.name}.{STORIES_ENABLED && ' All stories are works of fiction.'}</p>
   <a href="#" aria-label="Back to top" class="fixed bottom-5 left-5 z-30 hidden h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm hover:text-zinc-900 md:flex">↑</a>
 </footer>

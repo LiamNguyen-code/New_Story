@@ -1,0 +1,10 @@
+---
+// Trang chuyên mục tin: /category/<id>/ (trang 1). Trang 2+ ở /category/<id>/page/N/
+import CategoryPage from '../../../components/CategoryPage.astro';
+import { loadCategoryPage } from '../../../lib/content';
+
+const data = await loadCategoryPage(Astro.params.cat, '1');
+if (!data) return Astro.rewrite('/404/');
+---
+
+<CategoryPage {...data} />

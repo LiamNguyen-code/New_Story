@@ -1,8 +1,18 @@
 ---
 import { NAV, SITE } from '../site.config';
+import { activeNewsCategories, newsCategoryUrl } from '../lib/content';
 const path = Astro.url.pathname;
-const isActive = (href: string) =>
-  href === '/' ? path === '/' || path.startsWith('/news/') : href === '/stories/' ? path.startsWith('/stories/') || path.startsWith('/story/') : path.startsWith(href);
+// Bài tin đang xem được trang bài truyền vào (Astro.locals) để tô đậm đúng chuyên mục
+const current = Astro.locals.newsCategory;
+const cats = (await activeNewsCategories()).map((c) => ({ href: newsCategoryUrl(c.id), label: c.name, id: c.id }));
+const items = [NAV[0], ...cats, ...NAV.slice(1)];
+const isActive = (item: { href: string; id?: string }) => {
+  const { href } = item;
+  if (item.id) return path.startsWith(href) || current === item.id;
+  if (href === '/') return path === '/' || path.startsWith('/news/page/') || (path.startsWith('/news/') && !current);
+  if (href === '/stories/') return path.startsWith('/stories/') || path.startsWith('/story/');
+  return path.startsWith(href);
+};
 ---
 
 <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-md">
@@ -11,14 +21,14 @@ const isActive = (href: string) =>
 
     <nav aria-label="Main" class="hidden items-center gap-6 text-sm font-medium md:flex">
       {
-        NAV.map((item) => (
+        items.map((item) => (
           <a
             href={item.href}
             class:list={[
               'border-b-2 pb-1 transition-colors',
-              isActive(item.href) ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-600 hover:text-zinc-900',
+              isActive(item) ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-600 hover:text-zinc-900',
             ]}
-            aria-current={isActive(item.href) ? 'page' : undefined}
+            aria-current={isActive(item) ? 'page' : undefined}
           >
             {item.label}
           </a>
@@ -30,8 +40,8 @@ const isActive = (href: string) =>
       <summary class="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-semibold hover:bg-zinc-100">Menu</summary>
       <nav aria-label="Mobile" class="absolute inset-x-0 top-16 z-40 flex flex-col gap-4 border-b border-zinc-200 bg-white p-4 shadow-lg">
         {
-          NAV.map((item) => (
-            <a href={item.href} class:list={['transition-colors', isActive(item.href) ? 'font-medium text-accent' : 'text-zinc-600 hover:text-zinc-900']}>
+          items.map((item) => (
+            <a href={item.href} class:list={['transition-colors', isActive(item) ? 'font-medium text-accent' : 'text-zinc-600 hover:text-zinc-900']}>
               {item.label}
             </a>
           ))

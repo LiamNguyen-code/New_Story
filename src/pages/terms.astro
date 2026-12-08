@@ -1,6 +1,6 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE } from '../site.config';
+import { SITE, STORIES_ENABLED } from '../site.config';
 ---
 
 <PageLayout title={`Terms and Conditions | ${SITE.name}`} heading="Terms and Conditions" description={`Terms of use for ${SITE.name}.`}>
@@ -9,13 +9,21 @@ import { SITE } from '../site.config';
 
   <h2>Content</h2>
   <p>
-    All stories published on {SITE.name} are works of fiction. Any resemblance to real persons, living or dead, or actual events is
-    purely coincidental.
+    News articles on {SITE.name} are provided for general information. We work to keep them accurate and cite our sources, but we do not
+    guarantee that every detail is complete or current. If you spot an error, please <a href="/contact/">contact us</a>.
   </p>
+  {
+    STORIES_ENABLED && (
+      <p>
+        All stories published in our Stories section are works of fiction. Any resemblance to real persons, living or dead, or actual
+        events is purely coincidental.
+      </p>
+    )
+  }
 
   <h2>Intellectual property</h2>
   <p>
-    All stories, text, images and design on this site are owned by {SITE.name} or its licensors. You may share links to our pages, but you
+    All articles, stories, text, images and design on this site are owned by {SITE.name} or its licensors. You may share links to our pages, but you
     may not copy, republish or redistribute our content without written permission.
   </p>
 

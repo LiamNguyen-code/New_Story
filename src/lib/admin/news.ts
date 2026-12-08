@@ -6,6 +6,8 @@ import { coverThumb, createNews, dateOnly, deleteNews, loadNews, saveNews, uploa
 import { btn, confirmDialog, coverPicker, h, icon, input, markFresh, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
 import { createEditor, type RichEditor } from './editor';
 import { seoSlug } from '../importer';
+import { isShouting } from '../title';
+import settings from '../../data/settings.json';
 
 let root: HTMLElement;
 let items: NewsRec[] = [];
@@ -128,6 +130,10 @@ function listView() {
               'div',
               { class: 'mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500' },
               h('span', {}, dateOnly(n.data.publishDate)),
+              n.data.category
+                ? h('span', {}, `· ${settings.newsCategories.find((c) => c.id === n.data.category)?.name ?? n.data.category}`)
+                : h('span', { class: 'rounded bg-amber-100 px-1.5 font-medium text-amber-800' }, 'Chưa có chuyên mục'),
+              isShouting(n.data.title) && h('span', { class: 'rounded bg-amber-100 px-1.5 font-medium text-amber-800' }, 'Tiêu đề viết HOA'),
               me.isAdmin && h('span', {}, `· 👤 ${n.ownerName || 'Chưa gán'}`),
               h('span', { class: 'hidden sm:inline' }, `· ${wordCount(n.body).toLocaleString()} chữ`),
             ),
@@ -215,6 +221,12 @@ function editView(item: NewsRec | null) {
   }
   const description = h('textarea', { class: input, rows: 3, maxLength: 200, value: d?.description ?? '', oninput: markDirty, placeholder: 'Để trống = tự lấy đoạn đầu bài' });
   const coverAlt = text(d?.coverAlt, { placeholder: 'Mô tả ngắn nội dung ảnh' });
+  const category = h(
+    'select',
+    { class: input, onchange: markDirty },
+    h('option', { value: '' }, '— Chọn chuyên mục —'),
+    settings.newsCategories.map((c) => h('option', { value: c.id, selected: d?.category === c.id }, c.name)),
+  ) as HTMLSelectElement;
   // Tác giả = người đăng tin (tin mới: tài khoản đang đăng nhập), không đổi được
   const author = h('p', { class: 'mt-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-normal text-zinc-700' }, item ? item.ownerName || 'Chưa gán' : me.name);
   const seoTitle = text(d?.seoTitle, { maxLength: 70 });
@@ -260,6 +272,8 @@ function editView(item: NewsRec | null) {
       onsubmit: (e: Event) => {
         e.preventDefault();
         if (!title.value.trim()) return toast('Chưa nhập tiêu đề.', false);
+        if (isShouting(title.value)) return toast('Tiêu đề đang viết HOA toàn bộ. Hãy chỉ viết hoa chữ đầu mỗi từ.', false);
+        if (!category.value) return toast('Chưa chọn chuyên mục.', false);
         if (isNew && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.value)) return toast('Slug chỉ gồm chữ thường a-z, số và dấu gạch ngang.', false);
         if (isNew && allSlugs.includes(slug.value)) return toast('Slug này đã có tin khác dùng.', false);
         const markdown = body.getMarkdown();
@@ -277,6 +291,7 @@ function editView(item: NewsRec | null) {
               description: description.value.trim(),
               cover: d?.cover ?? '',
               coverAlt: coverAlt.value.trim(),
+              category: category.value,
               publishDate: d?.publishDate ?? '',
               updatedDate: d?.updatedDate ?? '',
               seoTitle: seoTitle.value.trim(),
@@ -303,6 +318,7 @@ function editView(item: NewsRec | null) {
         isNew
           ? field('Slug (URL) *', slug, 'Tự tạo từ tiêu đề (không dấu, bỏ từ nối, ≤ 60 ký tự, không trùng). Có thể sửa; không đổi được sau khi đăng.')
           : urlBox(`/news/${item!.slug}/`, { label: 'Link bài viết' }),
+        field('Chuyên mục *', category),
         field('Mô tả ngắn', description, h('span', {}, 'Hiện trên thẻ tin và Google.', counter(description, 200))),
       ),
       card(
