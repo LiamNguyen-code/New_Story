@@ -19,26 +19,41 @@ export interface RichEditor {
   destroy(): void;
 }
 
-export function createEditor(opts: { markdown: string; onChange: () => void; upload: (file: File) => Promise<string> }): RichEditor {
+export interface EditorOptions {
+  markdown: string;
+  onChange: () => void;
+  upload: (file: File) => Promise<string>;
+  /** Bản rút gọn cho chương truyện: chỉ đoạn văn, đậm, nghiêng, ảnh (không tiêu đề, danh sách, bảng, link…) */
+  minimal?: boolean;
+  placeholder?: string;
+}
+
+export function createEditor(opts: EditorOptions): RichEditor {
+  const minimal = !!opts.minimal;
   const area = h('div');
   const editor = new Editor({
     element: area,
     content: renderMarkdown(opts.markdown),
     extensions: [
       // Chỉ bật định dạng Markdown biểu diễn được
-      StarterKit.configure({
-        heading: { levels: [2, 3] },
-        code: false,
-        codeBlock: false,
-        underline: false,
-        link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
-      }),
+      // Bản rút gọn tắt hẳn các định dạng: dán từ Word có tiêu đề / danh sách cũng thành đoạn văn thường
+      StarterKit.configure(
+        minimal
+          ? { heading: false, code: false, codeBlock: false, underline: false, strike: false, link: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, blockquote: false, horizontalRule: false }
+          : {
+              heading: { levels: [2, 3] },
+              code: false,
+              codeBlock: false,
+              underline: false,
+              link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+            },
+      ),
       Image.configure({ inline: false, allowBase64: false }),
-      TableKit.configure({ table: { resizable: false } }),
-      Placeholder.configure({ placeholder: 'Viết nội dung tin ở đây… (dán từ Word / Google Docs cũng được)' }),
+      ...(minimal ? [] : [TableKit.configure({ table: { resizable: false } })]),
+      Placeholder.configure({ placeholder: opts.placeholder ?? 'Viết nội dung tin ở đây… (dán từ Word / Google Docs cũng được)' }),
     ],
     editorProps: {
-      attributes: { class: 'news-body rich-editor min-h-[60vh] px-4 py-3 outline-none sm:px-5' },
+      attributes: { class: `news-body rich-editor min-h-[60vh] px-4 py-3 outline-none sm:px-5${minimal ? ' font-serif' : ''}` },
       // Dán / kéo thả file ảnh → upload rồi chèn
       // Copy từ Word / Excel có kèm 1 ảnh chụp vùng chọn: có chữ thì dán chữ, không upload ảnh
       handlePaste: (_view, e) => (e.clipboardData?.getData('text/plain').trim() ? false : uploadFiles(e.clipboardData?.files)),
@@ -157,6 +172,17 @@ export function createEditor(opts: { markdown: string; onChange: () => void; upl
     h(
       'div',
       { class: 'flex flex-wrap items-center gap-0.5 px-2 py-1.5' },
+      ...(minimal
+        ? [
+            tool('B', 'In đậm (Ctrl+B)', () => c().toggleBold().run(), () => editor.isActive('bold'), 'font-bold'),
+            tool('I', 'In nghiêng (Ctrl+I)', () => c().toggleItalic().run(), () => editor.isActive('italic'), 'italic font-serif'),
+            sep(),
+            imageBtn,
+            sep(),
+            tool('↶', 'Hoàn tác (Ctrl+Z)', () => c().undo().run(), undefined, '', () => editor.can().undo()),
+            tool('↷', 'Làm lại (Ctrl+Y)', () => c().redo().run(), undefined, '', () => editor.can().redo()),
+          ]
+        : [
       blockType,
       sep(),
       tool('B', 'In đậm (Ctrl+B)', () => c().toggleBold().run(), () => editor.isActive('bold'), 'font-bold'),
@@ -174,6 +200,7 @@ export function createEditor(opts: { markdown: string; onChange: () => void; upl
       sep(),
       tool('↶', 'Hoàn tác (Ctrl+Z)', () => c().undo().run(), undefined, '', () => editor.can().undo()),
       tool('↷', 'Làm lại (Ctrl+Y)', () => c().redo().run(), undefined, '', () => editor.can().redo()),
+          ]),
     ),
     tableTools,
   );
@@ -186,7 +213,7 @@ export function createEditor(opts: { markdown: string; onChange: () => void; upl
       if (b.enabled) b.el.disabled = !b.enabled();
     }
     blockType.value = editor.isActive('heading', { level: 2 }) ? '2' : editor.isActive('heading', { level: 3 }) ? '3' : 'p';
-    tableTools.classList.toggle('hidden', !inTable());
+    tableTools.classList.toggle('hidden', minimal || !inTable());
   };
   editor.on('transaction', refresh);
   refresh();

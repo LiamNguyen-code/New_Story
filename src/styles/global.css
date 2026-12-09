@@ -37,6 +37,13 @@ body {
 .reader p {
   margin: 24px 0;
 }
+.reader img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 32px 0;
+  border-radius: 8px;
+}
 .reader > :first-child {
   margin-top: 0;
 }

@@ -239,6 +239,8 @@ export function slugify(s: string) {
 /** Lấy đoạn trích sạch từ markdown, cắt tại ranh giới câu/từ. */
 export function excerpt(markdown: string, max = 155) {
   const text = markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '') // ảnh
+    .replace(/\\([\\`*_{}[\]()#+\-.!>|~])/g, '$1') // ký tự escape: "1\." → "1."
     .replace(/[#*_>`\[\]]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

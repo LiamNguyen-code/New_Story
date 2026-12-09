@@ -15,6 +15,7 @@ import {
   loadData,
   saveChapter,
   saveStory,
+  uploadImage,
   wordCount,
   type AdminUser,
   type ChapterRec,
@@ -23,11 +24,14 @@ import {
 } from './content';
 import { btn, confirmDialog, coverPicker, h, icon, input, pageBar, takeFresh, toast, urlBox, type Child } from './dom';
 import { splitChapters } from '../importer';
+import { createEditor, type RichEditor } from './editor';
 
 let root: HTMLElement;
 let user: AdminUser;
 let stories: StoryRec[] = [];
 let counts = new Map<string, number>();
+/** Trình soạn thảo của trang sửa chương đang mở (huỷ khi chuyển trang) */
+let editor: RichEditor | null = null;
 let settings: Settings = { genres: [] };
 let dirty = false;
 let skipNextRoute = false;
@@ -81,6 +85,8 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   window.scrollTo(0, 0);
   document.onkeydown = null;
+  editor?.destroy();
+  editor = null;
   if (parts[0] !== 'story') return void listView();
   const story = stories.find((s) => s.slug === parts[1]);
   if (!story) return show(pageBar({ crumbs: [['Truyện', '#/']], title: 'Không tìm thấy truyện' }), h('a', { href: '#/', class: btn.secondary }, '← Về danh sách truyện'));
@@ -561,6 +567,21 @@ function storyEdit(s: StoryRec) {
 
 // ------------------------------------------------------------ Sửa / thêm 1 chương
 
+/**
+ * Mỗi dòng không trống = 1 đoạn văn. Markdown coi 1 lần xuống dòng là cùng đoạn, nên chương cũ lưu từ
+ * văn bản chỉ xuống dòng 1 lần (dán từ Word / ChatGPT) bị dồn thành 1 khối: chuẩn hoá khi mở trong
+ * trình soạn thảo. Dòng "1. Tiêu đề" được escape để hiện đúng như gõ, không thành danh sách đánh số.
+ */
+function toParagraphs(raw: string) {
+  return raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => l.replace(/^(\d+)\.(\s)/, '$1\\.$2'))
+    .join('\n\n');
+}
+
 async function chapterEdit(s: StoryRec, id: string | undefined) {
   const chapters = await loadChapters(s.slug);
   const isNew = id === 'new';
@@ -579,17 +600,18 @@ async function chapterEdit(s: StoryRec, id: string | undefined) {
   const draft = h('input', { type: 'checkbox', class: 'h-4 w-4', checked: !!ch.data.draft, onchange: markDirty });
   const seo = h('textarea', { class: input, rows: 3, maxLength: 170, value: ch.data.seoDescription ?? '', oninput: markDirty });
   const words = h('span', { class: 'text-xs font-normal text-zinc-500' });
-  const body = h('textarea', {
-    class: input + ' min-h-[65vh] font-serif text-[16px] leading-7',
-    value: ch.body,
-    required: true,
-    placeholder: 'Dán nội dung chương vào đây.\n\nMỗi đoạn văn cách nhau 1 dòng trống. Hỗ trợ *nghiêng* và **đậm**.',
-    oninput: () => {
+  const updateWords = () => (words.textContent = `${wordCount(body.getText()).toLocaleString()} chữ`);
+  const body = (editor = createEditor({
+    markdown: toParagraphs(ch.body),
+    minimal: true,
+    placeholder: 'Dán nội dung chương vào đây… (từ Word / Google Docs / ChatGPT đều được)',
+    upload: uploadImage,
+    onChange: () => {
       markDirty();
-      words.textContent = `${wordCount(body.value).toLocaleString()} chữ`;
+      updateWords();
     },
-  });
-  words.textContent = `${wordCount(ch.body).toLocaleString()} chữ`;
+  }));
+  updateWords();
 
   const save = h('button', { class: btn.primary, type: 'submit', form: 'chapter-form' }, isNew ? 'Tạo chương' : 'Lưu');
   bindSave(save);
@@ -602,9 +624,10 @@ async function chapterEdit(s: StoryRec, id: string | undefined) {
       onsubmit: (e: Event) => {
         e.preventDefault();
         const n = Number(number.value);
+        const text = body.getMarkdown();
+        if (!text) return toast('Chưa có nội dung chương.', false);
         if (chapters.some((c) => c !== existing && Number(c.data.number) === n)) return toast(`Đã có chương số ${n}.`, false);
         busy(save, 'Đang lưu…', async () => {
-          const text = body.value.replace(/\r\n?/g, '\n').trim();
           await saveChapter(s.slug, { id: ch.id, data: { ...ch.data, number: n, title: title.value.trim(), draft: draft.checked, seoDescription: seo.value.trim() }, body: text });
           dirty = false;
           if (isNew) {
@@ -617,7 +640,7 @@ async function chapterEdit(s: StoryRec, id: string | undefined) {
         });
       },
     },
-    h('div', { class: 'min-w-0 space-y-4' }, field('Tên chương *', title), h('label', { class: 'block text-sm font-medium text-zinc-800' }, h('span', { class: 'flex items-baseline justify-between' }, 'Nội dung *', words), body)),
+    h('div', { class: 'min-w-0 space-y-4' }, field('Tên chương *', title), h('label', { class: 'block text-sm font-medium text-zinc-800' }, h('span', { class: 'flex items-baseline justify-between' }, 'Nội dung *', words)), body.element),
     h(
       'aside',
       { class: 'min-w-0 space-y-5' },
@@ -676,8 +699,7 @@ async function chapterEdit(s: StoryRec, id: string | undefined) {
     }),
     form,
   );
-  (isNew ? title : body).focus({ preventScroll: true });
-  if (!isNew) body.setSelectionRange(0, 0);
+  if (isNew) title.focus({ preventScroll: true });
 }
 
 // ------------------------------------------------------------ Dán thêm nhiều chương
