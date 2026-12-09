@@ -15,7 +15,7 @@
     "sidebar": ""
   },
   "inContentAdAfterParagraph": 4,
-  "storiesEnabled": false,
+  "storiesEnabled": true,
   "web3formsKey": "a2093264-57ae-496b-922b-e00968809232",
   "newsCategories": [
     { "id": "music", "name": "Music", "description": "Music news: artists, albums, tours, awards and the stories behind the charts." },

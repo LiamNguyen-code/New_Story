@@ -13,7 +13,6 @@ if (!item) return Astro.rewrite('/404/');
 const all = await getNews();
 const { data } = item;
 const cat = newsCategory(data.category);
-Astro.locals.newsCategory = cat?.id;
 
 // Chèn quảng cáo giữa bài sau đoạn văn thứ N
 const html = renderMarkdown(item.body);
